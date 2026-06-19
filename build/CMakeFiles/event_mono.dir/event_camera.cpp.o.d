@@ -173,8 +173,9 @@ CMakeFiles/event_mono.dir/event_camera.cpp.o: \
  /usr/include/c++/11/fstream \
  /usr/include/aarch64-linux-gnu/c++/11/bits/basic_file.h \
  /usr/include/aarch64-linux-gnu/c++/11/bits/c++io.h \
- /usr/include/c++/11/bits/fstream.tcc /usr/include/nlohmann/json.hpp \
- /usr/include/c++/11/algorithm /usr/include/c++/11/bits/stl_algo.h \
+ /usr/include/c++/11/bits/fstream.tcc /usr/include/c++/11/iostream \
+ /usr/include/nlohmann/json.hpp /usr/include/c++/11/algorithm \
+ /usr/include/c++/11/bits/stl_algo.h \
  /usr/include/c++/11/bits/algorithmfwd.h \
  /usr/include/c++/11/bits/stl_heap.h \
  /usr/include/c++/11/bits/stl_tempbuf.h \
@@ -336,7 +337,6 @@ CMakeFiles/event_mono.dir/event_camera.cpp.o: \
  /usr/local/include/metavision/sdk/stream/cd.h \
  /usr/local/include/metavision/sdk/base/events/event_cd.h \
  /usr/local/include/metavision/sdk/base/events/event2d.h \
- /usr/include/c++/11/iostream \
  /usr/local/include/metavision/sdk/base/utils/detail/struct_pack.h \
  /usr/local/include/metavision/sdk/base/utils/timestamp.h \
  /usr/local/include/metavision/sdk/base/events/detail/event_traits.h \
@@ -365,8 +365,6 @@ CMakeFiles/event_mono.dir/event_camera.cpp.o: \
  /usr/include/c++/11/list /usr/include/c++/11/bits/stl_list.h \
  /usr/include/c++/11/bits/list.tcc \
  /usr/local/include/metavision/hal/utils/raw_file_config.h \
- /home/jetson/workspace_eventcam/moacir/eventcam_mono/include/parametros.h \
- /usr/include/c++/11/atomic \
  /usr/local/include/metavision/sdk/core/utils/cd_frame_generator.h \
  /usr/local/include/metavision/sdk/core/algorithms/periodic_frame_generation_algorithm.h \
  /usr/local/include/metavision/sdk/core/algorithms/base_frame_generation_algorithm.h \
@@ -374,6 +372,7 @@ CMakeFiles/event_mono.dir/event_camera.cpp.o: \
  /usr/local/include/metavision/sdk/core/utils/detail/colors_impl.h \
  /usr/local/include/metavision/sdk/core/algorithms/detail/base_frame_generation_algorithm_impl.h \
  /usr/local/include/metavision/sdk/core/algorithms/event_buffer_reslicer_algorithm.h \
+ /usr/include/c++/11/atomic \
  /usr/local/include/metavision/sdk/core/algorithms/detail/event_buffer_reslicer_algorithm_impl.h \
  /usr/local/include/metavision/sdk/core/utils/threaded_process.h \
  /usr/include/c++/11/condition_variable /usr/include/c++/11/thread \
@@ -383,4 +382,5 @@ CMakeFiles/event_mono.dir/event_camera.cpp.o: \
  /usr/include/c++/11/bits/deque.tcc /usr/include/c++/11/bits/stl_queue.h \
  /usr/local/include/metavision/sdk/base/utils/object_pool.h \
  /usr/include/c++/11/stack /usr/include/c++/11/bits/stl_stack.h \
+ /home/jetson/workspace_eventcam/moacir/eventcam_mono/include/parametros.h \
  /home/jetson/workspace_eventcam/moacir/eventcam_mono/include/parametros.h

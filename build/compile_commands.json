@@ -1,0 +1,22 @@
+[
+{
+  "directory": "/home/jetson/workspace_eventcam/moacir/eventcam_mono/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DBOOST_ALL_NO_LIB -DBOOST_BIND_GLOBAL_PLACEHOLDERS -DBOOST_CHRONO_DYN_LINK -DBOOST_PROGRAM_OPTIONS_DYN_LINK -DBOOST_TIMER_DYN_LINK -I/opt/spinnaker/include -I/home/jetson/workspace_eventcam/moacir/eventcam_mono/include -isystem /usr/include/opencv4 -g -std=gnu++17 -o CMakeFiles/event_mono.dir/event_mono.cpp.o -c /home/jetson/workspace_eventcam/moacir/eventcam_mono/event_mono.cpp",
+  "file": "/home/jetson/workspace_eventcam/moacir/eventcam_mono/event_mono.cpp"
+},
+{
+  "directory": "/home/jetson/workspace_eventcam/moacir/eventcam_mono/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DBOOST_ALL_NO_LIB -DBOOST_BIND_GLOBAL_PLACEHOLDERS -DBOOST_CHRONO_DYN_LINK -DBOOST_PROGRAM_OPTIONS_DYN_LINK -DBOOST_TIMER_DYN_LINK -I/opt/spinnaker/include -I/home/jetson/workspace_eventcam/moacir/eventcam_mono/include -isystem /usr/include/opencv4 -g -std=gnu++17 -o CMakeFiles/event_mono.dir/controlIO.cpp.o -c /home/jetson/workspace_eventcam/moacir/eventcam_mono/controlIO.cpp",
+  "file": "/home/jetson/workspace_eventcam/moacir/eventcam_mono/controlIO.cpp"
+},
+{
+  "directory": "/home/jetson/workspace_eventcam/moacir/eventcam_mono/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DBOOST_ALL_NO_LIB -DBOOST_BIND_GLOBAL_PLACEHOLDERS -DBOOST_CHRONO_DYN_LINK -DBOOST_PROGRAM_OPTIONS_DYN_LINK -DBOOST_TIMER_DYN_LINK -I/opt/spinnaker/include -I/home/jetson/workspace_eventcam/moacir/eventcam_mono/include -isystem /usr/include/opencv4 -g -std=gnu++17 -o CMakeFiles/event_mono.dir/conv_camera.cpp.o -c /home/jetson/workspace_eventcam/moacir/eventcam_mono/conv_camera.cpp",
+  "file": "/home/jetson/workspace_eventcam/moacir/eventcam_mono/conv_camera.cpp"
+},
+{
+  "directory": "/home/jetson/workspace_eventcam/moacir/eventcam_mono/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DBOOST_ALL_NO_LIB -DBOOST_BIND_GLOBAL_PLACEHOLDERS -DBOOST_CHRONO_DYN_LINK -DBOOST_PROGRAM_OPTIONS_DYN_LINK -DBOOST_TIMER_DYN_LINK -I/opt/spinnaker/include -I/home/jetson/workspace_eventcam/moacir/eventcam_mono/include -isystem /usr/include/opencv4 -g -std=gnu++17 -o CMakeFiles/event_mono.dir/event_camera.cpp.o -c /home/jetson/workspace_eventcam/moacir/eventcam_mono/event_camera.cpp",
+  "file": "/home/jetson/workspace_eventcam/moacir/eventcam_mono/event_camera.cpp"
+}
+]

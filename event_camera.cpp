@@ -8,6 +8,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <nlohmann/json.hpp>
 #include <utility>
 
@@ -355,4 +356,32 @@ bool EventCamera::stopRecording() {
 // Retorne o serial que já está na classe
 std::string EventCamera::getSerial() {
     return serialNumber;
+}
+
+
+// Método get que retorna o framegenerator.
+// Retorna o ponteiro para o gerador de frames, que é usado para gerar os frames a partir dos eventos capturados pela câmera de eventos.
+Metavision::CDFrameGenerator* EventCamera::getGenerator() { 
+    return frameGenerator.get(); 
+}
+
+
+// "Metavision::CDFrameGenerator" É a classe definida no SDK da Metaviision que transforma eventos de em imagens bidimensionais convencionais para o tipo cv::Mat.
+// Esta classe responde a pergunta: "Como os eventos de mudança de contraste são convertidos em imagens que podem ser exibidas no dashboard?"
+// Assim, a instancia "initGenerator" é um vetor de ponteiros inteligentes para objetos do tipo "Metavision::CDFrameGenerator", 
+//que são usados para gerar os frames a partir dos eventos capturados pelas câmeras de eventos, possibilitando a visualização na forma 
+// de frames, imagens, no OpenCV, seja em tempo real ou no formato de arquivo .raw, que é o formato de gravação dos eventos do Metavision SDK . 
+void EventCamera::initFrameGenerator() {
+    try {
+        // Se o gerador já foi inicializado anteriormente, ele será redefinido para garantir uma alocação limpa:
+        if (frameGenerator != nullptr) {
+            frameGenerator.reset();
+        }
+
+        // Aloca o ponteiro inteligente com a resolução atual da SilkyEvCam
+        frameGenerator = std::make_unique<Metavision::CDFrameGenerator>(this->width, this->height);
+                  
+    } catch (const std::exception &e) {
+        std::cerr << "[ERRO CRÍTICO] Falha ao instanciar o CDFrameGenerator: " << e.what() << std::endl;
+    }
 }

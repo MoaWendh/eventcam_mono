@@ -16,6 +16,7 @@
 #include <metavision/sdk/stream/camera.h>
 #include <metavision/hal/device/device_discovery.h>
 #include <metavision/hal/facilities/i_camera_synchronization.h>
+#include <metavision/sdk/core/utils/cd_frame_generator.h>
 
 #include "parametros.h"
 
@@ -33,7 +34,6 @@ struct paramsEventCam
 // VAntagens de trabalhar com um classe proprietária é que além dela herdar os métodos da classe Metavision::Camera, ela pode ter seus próprios métodos e atributos personalizados 
 // para facilitar a integração com o restante do código, como por exemplo, métodos para ler e configurar os biases, métodos para iniciar e parar a gravação, etc. 
 class EventCamera : public Metavision::Camera { 
-
 private:
     // Numero de serie da camera:
     std::string serialNumber;
@@ -69,6 +69,11 @@ private:
     int height = 0;
 
     std::string verificaModoDeSincronismo(Metavision::I_CameraSynchronization *i_cam_sync);
+
+    // "Metavision::CDFrameGenerator" É a classe definida no SDK da Metaviision que transforma 
+    // eventos de em imagens bidimensionais convencionais para o tipo cv::Mat.
+    std::unique_ptr<Metavision::CDFrameGenerator> frameGenerator;
+
 
 public:
     // Construtor que recebe o Serial Number:
@@ -113,6 +118,13 @@ public:
 
     // Métod que configura o sincronismo de tempo entre duas cameras de eventos:
     void configSincronismo();
+
+    // Inicializa o gerador de frames para montar a os dados e eventos possibilitando a visualização pelo OpenCv:
+    void initFrameGenerator();
+
+    // Retorna o ponteiro para o gerador de frames, que é usado para gerar os frames a partir dos eventos capturados pela câmera de eventos.
+    Metavision::CDFrameGenerator* getGenerator();
+
 };
 
 #endif

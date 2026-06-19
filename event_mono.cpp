@@ -2,15 +2,12 @@
 // Projeto: VORIS
 // Data: 10/01/2026
 // Controle aquisição: sistema estéreo baseado em duas câmeras de eventos SylkEvCam da Cenury Arks.
-// Existe também a opção de trabalhar no modo single câmera, onde apenas a câmera master é utilizada, e a slave é desativada.
-// Este  controle stereo single é efetuado a través da variável "consta int numCams", onde numCams=2 ativa o modo estéreo e numCams=1 ativa o modo mono.
 // Programa principal que controla a captura de dados das câmeras de eventos e convencionais, bem como o controle do trigger por hardware e do LED de iluminação.
 // Apresenta um menu interativo no terminal para controle das opções baseado nas libs do OpenCV, e um dashboard visual, também OpenCV, para exibir os frames 
 // capturados e o menu de controle em tempo real.
 // São utilizados dosi canais de PWM da Jetson Orina Nano para controlar o blink do LED e a potência do LED.
 // O trigger por hardware é gerado usando os GPIOs da Jetson Orin Nano, controlados via a interface Sysfs do Linux.
 // Os principais parâmetros estão definidos no header "parametros.h", como os tempos de trigger, números de série das câmeras, configurações de PWM, entre outros.
-
 
 #include <gpiod.h>
 #include <iostream>
@@ -35,27 +32,6 @@
 #include "parametros.h"
 
 
-// Função que exibe o menu de opções:
-void showMenu(int pinTrigger, int pinLed, int64_t duracao){     
-    std::cout << ""<< std::endl;
-    std::cout << "******************** Menu  ********************"<< std::endl;
-    std::cout << " 1 - Ler biases da câmera" << std::endl;
-    std::cout << " 2 - Gravar biases na câmera" << std::endl;   
-    std::cout << " 3 - Trigger: iniciar gravacao de eventos (.raw)" << std::endl;       
-    std::cout << " 4 - Start/Stop blink Led"<< std::endl;
-    std::cout << " 5 - Captura imagem pela cam. convencinal"<< std::endl;    
-    std::cout << " > - Incrementa pulso Led" << std::endl;
-    std::cout << " < - Decrementa pulso Led" << std::endl;
-    std::cout << " + - Incrementa potência Led" << std::endl;
-    std::cout << " - - Decrementa potência Led" << std::endl;
-    std::cout << " L - Limpa Tela" << std::endl;
-    std::cout << " Q - Sair do programa "<< std::endl;
-    std::cout << "**********************************************"<< std::endl;
-    std::cout << " Digite a opção: ";
-    std::cout << std::endl;
-}
-
-
 // Simples rotina para limpar a tela:
 void limparTela() {
     // \033[2J: Limpa a tela inteira
@@ -77,79 +53,6 @@ void pulseTrigger(int numPulse, gpiod_line *line, int pin, int64_t duracaoPulso)
     std::cout << " Pulso finalizado." << std::endl;
 }
 
-
-
-// 
-void saveData_Stereo_TriggerHW(EventCamera &cam_01 , EventCamera &cam_02, gpiod_line *line, const PARAMETROS_GERAIS &params) {
-    try {
-        // Obter data para o nome da pasta e do arquivo:
-        auto agora = std::chrono::system_clock::now();
-        auto tempo_t = std::chrono::system_clock::to_time_t(agora);
-        struct tm *info = std::localtime(&tempo_t);
-
-        std::stringstream Path_01; 
-        Path_01<< "data_evecam_" << std::put_time(info, "%d_%m_%Y") << "/L";
-        std::stringstream Path_02;
-        Path_02<< "data_evecam_" << std::put_time(info, "%d_%m_%Y") << "/R";
-
-        // Cria as pastas se elas não existirem:
-        if (!std::filesystem::exists(Path_01.str())) {
-            std::filesystem::create_directories(Path_01.str());
-        }
-        if (!std::filesystem::exists(Path_02.str())) {
-            std::filesystem::create_directories(Path_02.str());
-        }
-
-        // Gera os nomes dos arquivos de dados .raw:
-        std::string serialNumber_01= cam_01.getSerial();
-        std::string serialNumber_02= cam_02.getSerial();
-        std::stringstream ss_time;
-        ss_time << std::put_time(info, "%H%M%S");
-        std::string time= ss_time.str();
-        std::string filename_01= "evecam_sn_" + serialNumber_01 + "_" + time + ".raw";
-        std::string filename_02= "evecam_sn_" + serialNumber_02 + "_" + time + ".raw";
-        std::string full_path_01 = Path_01.str()  + "/" + filename_01;
-        std::string full_path_02 = Path_02.str()  + "/" + filename_02;
-
-        // Dispara a gravação dos eventos nas duas câmeras:
-        bool ok_01 = cam_01.startRecording(full_path_01);   
-        bool ok_02 = cam_02.startRecording(full_path_02);
-
-        // Inicia Gravação doarquivo de dados:
-        if (ok_01 && ok_02){
-            std::cout << "Salvando dados ....." << std::endl;
-
-            // Pré-trigger: aguarda um tempo em microsegundos definido em duracao_PosTrigger_microSeg para garantir que o arquivo foi aberto e o buffer inicializou:
-            std::this_thread::sleep_for(std::chrono::microseconds(params.duracao_pre_trigger));
-            
-            // *******************Início do pulso de trigger**************** 
-            // Transição do trigger para nível alto:
-            gpiod_line_set_value(line, 1);  
-
-            // Mantém o pulso em nivel alto pelo tempo especificado em "duracao_pulso_trigger_microSeg":
-            std::this_thread::sleep_for(std::chrono::microseconds(params.duracao_pulso_trigger));
-
-            // Transição do trigger para nível alto:
-            gpiod_line_set_value(line, 0);
-            // ********************Fim do pulso de trigger******************
-
-            // Pós-trigger: aguarda um tempo em microsegundos definido em duracao_PosTrigger_microSeg antes de fecahr o arquivo de dados: 
-            std::this_thread::sleep_for(std::chrono::microseconds(params.duracao_pos_trigger));
-
-            // Finaliza a Gravação e fecha arquivo de dados:
-            if (cam_01.stopRecording() && cam_02.stopRecording()){
-                std::cout << "Dados salvos no arquivo: " << "\"" << full_path_01 << "\"" << std::endl;
-                std::cout << "Dados salvos no arquivo: " << "\"" << full_path_02 << "\"" << std::endl;
-            }
-            else{
-                std::cout << "!!!ERRO ao fechar arquivo:" << std::endl;
-            }
-        }
-
-    } catch (const std::exception &e) {
-        std::cerr << "[ERRO] Falha na thread de captura: " << e.what() << std::endl;
-    }
-}
 
 
 // 
@@ -186,7 +89,7 @@ void saveData_Mono_TriggerHW(EventCamera &cam, gpiod_line *line, const PARAMETRO
             std::this_thread::sleep_for(std::chrono::microseconds(params.duracao_pre_trigger));
             
 
-            // *******************Início do pulso de trigger**************** 
+            // ******************* Início do pulso de trigger **************** 
             // Transição do trigger para nível alto:
             gpiod_line_set_value(line, 1);  
 
@@ -195,7 +98,7 @@ void saveData_Mono_TriggerHW(EventCamera &cam, gpiod_line *line, const PARAMETRO
 
             // Transição do trigger para nível alto:
             gpiod_line_set_value(line, 0);
-            // ********************Fim do pulso de trigger******************
+            // ******************** Fim do pulso de trigger ******************
 
             // Pós-trigger: aguarda um tempo em microsegundos definido em duracao_PosTrigger_microSeg antes de fecahr o arquivo de dados: 
             std::this_thread::sleep_for(std::chrono::microseconds(params.duracao_pos_trigger));
@@ -211,6 +114,7 @@ void saveData_Mono_TriggerHW(EventCamera &cam, gpiod_line *line, const PARAMETRO
         std::cerr << "[ERRO] Falha na thread de captura: " << e.what() << std::endl;
     }
 }
+
 
 
 bool ativaLedLight(LightController& led, PWM& pwm_A, PWM& pwm_B){
@@ -252,6 +156,7 @@ void desativaLedLight(LightController& led, PWM& pwm_A, PWM& pwm_B){
         std::cout<<" PWM voltage já está desativado." << std::endl;        
     led.setRunning(false); 
 }
+
 
 
 // Incrementa o valor do PWM dado em percentual, o parâmetro "use_led_potencia" é usado para limitar o duty-cycle em 10% 
@@ -314,6 +219,8 @@ int confirma_gpios_actives(GPIO_Lines &gpios_actives, gpiod_chip *chip){
     return 1;
 }
 
+
+
 // Esa fuanção é executada antes de tentar instanciar uma camera de eventos, para verificar se há câmeras 
 // conectadas no barramento USB, evitando erros de conexão ou falhas de hardware.
 // Caso não sejam detectadas cameras, o progrma é abortado.
@@ -343,6 +250,7 @@ bool detectaCamerasConectadas(){
         return false;
     }    
 }
+
 
 
 // Este menu é exibido no terminal do OpenCV junamente com os frames capturados pela câmera convencional, 
@@ -412,41 +320,79 @@ void MenuFrame(const cv::Mat& input, cv::Mat& output) {
 
 
 
+
 // Esta função é responsável por configurar a visualização dos frames das câmeras de eventos e do menu no dashboard.
 // Ela inicializa as ROIs para cada câmera e para o menu, configura os geradores de frames para cada câmera de eventos, e define os callbacks para atualizar os frames em tempo real.
-void configuraVisualizer(parametrosFrameGenerator &ctx, EventCamera &event_cam, int cam_w, int cam_h) {
-    int largura_total = cam_w + ctx.largura_menu;
+void configuraFrameGenerator(configFrameGenerator &configFG, EventCamera &event_cam) {
+    // Pega as dimensões da camera:
+    int cam_w = event_cam.getWidth();
+    int cam_h = event_cam.getHeight();
 
-    // Inicializa o Dashboard e as ROIs
-    ctx.dashboard = cv::Mat::zeros(cam_h, largura_total, CV_8UC3);
-    ctx.roi = ctx.dashboard(cv::Rect(0, 0, cam_w, cam_h));
-    std::string window_name;
+    // Define a largura do canvas que exibira o menu a direita e os frames de dados a esquerda:
+    int largura_total_canvas = cam_w + configFG.largura_canvas;
 
-    ctx.roi_menu = ctx.dashboard(cv::Rect(cam_w, 0, ctx.largura_menu, cam_h));
-    window_name= ctx.window_name_single;
+    // Inicializa a janela, canvas, que conterá as subjanelas, ou subcanvas, separadas para menu e dados da câmera de eventos:
+    configFG.canvas= cv::Mat::zeros(cam_h, largura_total_canvas, CV_8UC3);
+    // Define um ROI do Canvas para cada câmera, onde os frames gerados serão exibidos, e um ROI para o menu:
+    configFG.canvas_events= configFG.canvas(cv::Rect(0, 0, cam_w, cam_h));
+    // Deine um ROI para o menu, que é um espaço reservado no canvas onde o menu será desenhado, e atualizado a cada frame:
+    configFG.canvas_menu= configFG.canvas(cv::Rect(cam_w, 0, configFG.largura_canvas, cam_h));
 
-    // Configura os Geradores e Callbacks
-    ctx.generators.push_back(std::make_unique<Metavision::CDFrameGenerator>(cam_w, cam_h));
-    ctx.generators[0]->set_display_accumulation_time_us(10000);
-    ctx.generators[0]->set_color_palette(Metavision::ColorPalette::Dark);
+    // Chama o método initFrameGenerator(), do objeto "event_cam" instanciado da classe "EventCamera", para inicializar o frame gerador da camera de eventos:
+    event_cam.initFrameGenerator();
 
-    // Start Generator Thread
-    ctx.generators[0]->start(30, [&ctx](const Metavision::timestamp &ts, const cv::Mat &frame) {
-        if (ctx.showViewer) {
-            std::unique_lock<std::mutex> lock(ctx.mutex);
-            frame.copyTo(ctx.frame);
+    // Recupera o ponteiro do gerador nativo da câmera através do método "getGenerator()":
+    auto* generator= event_cam.getGenerator();
+    
+    // Configura o Gerador de frames e Callbacks
+    // configFramesGen.frameGenerators é um vetor de ponteiros inteligentes para objetos do tipo "Metavision::CDFrameGenerator", 
+    // que são usados para gerar os frames a partir dos eventos capturados pelas câmeras de eventos.
+    // configFG.frameGenerators.push_back(std::make_unique<Metavision::CDFrameGenerator>(cam_w, cam_h));
+
+    if (generator){
+        // Define a duração temporal, janela de temporal, que formara um frame de eventos.
+        // A duração deste frame é dada em microsegundos e está definida em "configFramesGen.janelaTemporalFrame", que é um parâmetro configurável pelo usuário.    
+        generator->set_display_accumulation_time_us(configFG.janelaTemporalFrame);
+
+        // Define os parametros de cores:
+        cv::Scalar backGroud_Color= cv::Scalar(0, 0, 0); 
+        cv::Scalar eventsON_Color= cv::Scalar(255, 0, 0);
+        cv::Scalar eventsOFF_Color= cv::Scalar(0, 0, 255);
+
+        // Configura a cor do eventos e do back Groud, o ultimo parametro true força a saida em 3 canais:
+        generator->set_colors(backGroud_Color, eventsON_Color, eventsOFF_Color, true);
+
+        // Start a Thread para o configFramesGen.frameGenerators gerenciada pelo próprio SDK da Metavision, que processa os eventos e gera os frames de eventos 
+        // a cada janela temporal definida, ela chama a callback para atualizar o frame exibido no dashboard. 
+        // A callback é a própria função lambda definida dentro do start(), onde o frame gerado é copiado para o ROI do canvas reservado para os dados 
+        // da câmera de eventos, ou seja, "ctx.canvas_events".
+        // A callback é chamada com periodo (frequencia) definido em "ctx.freqCallback_frameGenerator", que é um parâmetro configurável pelo usuário.
+        generator->start(configFG.freqCallback_frameGenerator, [&configFG](const Metavision::timestamp &ts, const cv::Mat &frame) {
+            if (configFG.showViewerEvents) {
+                // Trava a leitura de dados via mutex para evitar condições de corrida, garantindo que o frame seja copiado de fomra segura para o canvas.
+                std::unique_lock<std::mutex> lock(configFG.mutex);
+                // Copia o frame de eventos para exibição pelo canvas reservado para os dados da câmera de eventos:
+                frame.copyTo(configFG.frame);
+            }
+        });
+    }
+
+    // Esta Callback recebe Eventos Brutos via USB. Ela é chamada de forma assíncrona pelo driver da SDK Metavision sempre que
+    // um novo pacote de dados chega via USB a partir da câmera de eventos.
+    // "ev_begin": Ponteiro para o primeiro evento válido do pacote na RAM.
+    // "ev_end": Ponteiro que aponta para o fim do pacote na RAM.
+    // De forma geral, neste trecho de código está sendo definida a callback que será chamada pela thread do SDK Metavisio, 
+    // que é iniciada quando for executado o método "event_cam.start()". 
+    event_cam.setCDCallback([&configFG, generator](const Metavision::EventCD *ev_begin, const Metavision::EventCD *ev_end) {
+        if (configFG.showViewerEvents && generator) {
+            // Insere os dados brutos no frameGenerator que irá acumular os eventos recebidos durante a janela temporal definida, 
+            // e a cada janela temporal ele irá gerar um frame de eventos atualizado, chamando a callback definida em "ctx.frameGenerators[0]...".
+            generator->add_events(ev_begin, ev_end);
         }
     });
 
-    // Set Camera Callback
-    event_cam.setCDCallback([&ctx](const Metavision::EventCD *ev_begin, const Metavision::EventCD *ev_end) {
-        if (ctx.showViewer) 
-            ctx.generators[0]->add_events(ev_begin, ev_end);
-    });
 
-
-
-    // Desenha o Menu Estático
+    // Define o container de string referenta ao contúdo do canvas_menu:
     std::vector<std::string> itens = {"--- Menu de Usuario ---", 
                                       "1 - Ler Biases", 
                                       "2 - Gravar Biases", 
@@ -456,14 +402,14 @@ void configuraVisualizer(parametrosFrameGenerator &ctx, EventCamera &event_cam, 
                                       "-----------------------", 
                                       "+ / - : Potencia LED", 
                                       "> / < : Duracao Pulso", 
-                                      "Q - Sair"};
+                                      "Esc ou Q - Sair"};
     
     // Configura a cor de fundo do canvas do menu:
-    ctx.roi_menu.setTo(cv::Scalar(220, 220, 220));
+    configFG.canvas_menu.setTo(cv::Scalar(220, 220, 220));
 
-    // Configura o canvas do menu:
+    // // Desenha o Menu que será exibido no "canvas_menu", lado direito do canvas geral::
     for (size_t i = 0; i < itens.size(); ++i) {
-        cv::putText(ctx.roi_menu, 
+        cv::putText(configFG.canvas_menu, 
                     itens[i], 
                     cv::Point(20, 40 + i * 35), 
                     cv::FONT_HERSHEY_SIMPLEX, 
@@ -473,6 +419,7 @@ void configuraVisualizer(parametrosFrameGenerator &ctx, EventCamera &event_cam, 
                     cv::LINE_AA);
     }
 
+    std::string window_name= configFG.window_name;
     cv::namedWindow(window_name, cv::WINDOW_AUTOSIZE);
 }
 
@@ -612,8 +559,11 @@ int main(int argc, char *argv[]) {
 
     // Instanci a struct que contem os parâmetros para configurar o construtor da visualização, 
     // que é o objeto responsável por gerenciar a visualização dos frames das câmeras de eventos e do menu no dashboard:
-    parametrosFrameGenerator paramVis;
-    configuraVisualizer(paramVis, event_cam, cam_w, cam_h);
+    configFrameGenerator configFrameGen;
+
+    // Função que configura o frameGenerator, responsável por montar os frames de eventos que serão exibdos no canvas, 
+    // janela de visualização via OpenCV:
+    configuraFrameGenerator(configFrameGen, event_cam);
 
     // Dispara o funcionamenoe das câmeras de eventos.
     // A partir deste ponto, as câmeras de eventos começam a capturar e gerar frames, 
@@ -629,32 +579,29 @@ int main(int argc, char *argv[]) {
         
     // Loop principal:    
     while(running) {
-
+        // Aguarda o usuario efetuar a escolham, digitar um tecla, por 1 ms:
         int key = cv::waitKey(1);
+        
+        // Se o visulaizador estiver habilitado, exibe o frame de eventos no dashboard:
+        if (configFrameGen.showViewerEvents) {
+            std::unique_lock<std::mutex> lock(configFrameGen.mutex); 
+                      
+            // Testa se o frame de dados está pronto para se exibido, ou seja, se o frame gerado pelo frameGenerator da câmera de eventos foi 
+            // copiado para o canvas reservado para os dados da câmera de eventos, respeitando a duração definida em "freqCallback_frameGenerator"
+            // Conforme configurado na função configuraFrameGenerator(), especificamente em: 
+            // generator->start(configFG.freqCallback_frameGenerator, [&configFG](const Metavision::timestamp &ts, const cv::Mat &frame) {...}:
+            if (!configFrameGen.frame.empty()) {
+                // CCopia os pixels convertendo explicitamente para o local do canvas_events, ROI de eventos:
+                configFrameGen.frame.copyTo(configFrameGen.canvas_events);
 
-        if (paramVis.showViewer) {
-            std::unique_lock<std::mutex> lock(paramVis.mutex);
-
-            // Atualiza o frame da câmera esquerda:
-            if (!paramVis.frame.empty()) {
-                if (paramVis.frame.channels() == 1)
-                    cv::cvtColor(paramVis.frame, paramVis.roi, cv::COLOR_GRAY2BGR);
-                else
-                    paramVis.frame.copyTo(paramVis.roi);
-
-                // Inse3re texto no frame da câmera esquerda para identificar que é a câmera slave:
-                cv::putText(paramVis.roi, "EventCam", cv::Point(15, 30), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 255), 1, cv::LINE_AA);
+                // Insere texto no frame da câmera
+                cv::putText(configFrameGen.canvas_events, "EventCam", cv::Point(15, 30), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 255), 1, cv::LINE_AA);
             }
-
-        //  Atualiza o frame da câmera direita:
-        paramVis.roi = cv::Scalar(20, 20, 20); 
-        cv::putText(paramVis.roi, "MODO MONO ATIVO", cv::Point(cam_w/4, cam_h/2), cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(0, 0, 150), 2);
-
-        // Exibe o Dashboard:
-        cv::imshow(paramVis.window_name_single, paramVis.dashboard);  
-        }        
-
-
+        }
+        
+        // Exibe o Dashboard consolidado
+        cv::imshow(configFrameGen.window_name, configFrameGen.canvas);  
+        
         // Máquina de estados do menu principal:
         if (key!=-1){
             char my_char= static_cast<char>(key);
@@ -746,6 +693,7 @@ int main(int argc, char *argv[]) {
 
                 case 'q':
                 case 'Q':
+                case 27: // ESC
                         running = false;
                         std::cout <<std::endl;
                         break;
@@ -762,10 +710,8 @@ int main(int argc, char *argv[]) {
 
 
     // Para o gerador de frame:
-    for (auto& gen : paramVis.generators) {
-        if (gen) {
-            gen->stop();
-        }
+    if (event_cam.getGenerator()) {
+        event_cam.getGenerator()->stop();
     }
 
     // Fecha todas as janelas:    

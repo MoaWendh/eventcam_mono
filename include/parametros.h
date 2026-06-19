@@ -57,7 +57,7 @@ struct PARAMETROS_GERAIS {
     bool useCamera_Event    = true;  
     
     // Flag que habilita menu:
-    bool hab_exibe_menu     = true;
+    bool hab_exibe_menu     = false;
     
     // Definição dos parâmetros que guardam os valores máximos e mínimos dos biases da 
     // câmera de eventos, eles são usados para validar os dados lidos do arquivo JSON antes de serem gravados na câmera. 
@@ -85,16 +85,17 @@ struct PARAMETROS_GERAIS {
 
 //Valores de parâmetros para confiuração do frame genetator, eles são usados para configurar o gerador de frames da câmera de eventos, 
 // que é responsável por criar os frames a partir dos eventos capturados pela câmera, e exibi-los em tempo real no viewer.
-struct parametrosFrameGenerator{ 
+struct configFrameGenerator{ 
     std::mutex mutex;
     cv::Mat frame;
-    cv::Mat dashboard;
-    cv::Mat roi, roi_menu;
-    std::atomic<bool> showViewer{true};
-    std::string window_name_single = "Visualizacao - Single Câmera";
-    std::string window_name_stereo = "Visualizacao - Sist. Estéreo";
-    int largura_menu = 300;
-    std::vector<std::unique_ptr<Metavision::CDFrameGenerator>> generators;
+    cv::Mat canvas;
+    cv::Mat canvas_events;
+    cv::Mat canvas_menu;
+    std::atomic<bool> showViewerEvents{true};
+    std::string window_name= "Camera de Eventos - SilkyEvCam Gen3.1 VGA";
+    int largura_canvas= 300;
+    int janelaTemporalFrame= 50000; // Define o número de eventos que serão usados para gerar cada frame, ou seja, a quantidade de eventos que serão processados para criar um frame da câmera de eventos. Este parâmetro é crucial para equilibrar a fluidez da visualização e a quantidade de detalhes capturados em cada frame, especialmente em cenários com alta atividade de eventos.
+    int freqCallback_frameGenerator= 30; // Define a frequência, em Hz, com que a callback do frame generator será chamada para atualizar os frames exibidos no dashboard. Este parâmetro é importante para garantir uma visualização fluida e responsiva dos frames gerados a partir dos eventos capturados pela câmera de eventos.
 };
 
 

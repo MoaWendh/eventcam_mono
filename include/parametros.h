@@ -22,7 +22,7 @@ struct PARAMETROS_GERAIS {
     int64_t duracao_pulso_trigger   = 1000000; // em micro segundos
     int64_t duracao_pre_trigger     = 50000;   // em micro segundos
     int64_t duracao_pos_trigger     = 50000;   // em micro segundos
-    int64_t duracao_led             = 200000;  // em micro segundos
+    //int64_t duracao_led             = 200000;  // em micro segundos
     int numero_ciclos_trigger       = 1;
 
     // Define se a gravação é feita em stereo ou mono, ou seja, se as duas câmeras de eventos são usadas ou apenas uma:
@@ -43,14 +43,17 @@ struct PARAMETROS_GERAIS {
 
     // Definição do Duty-cicle dos PWMs, valor em percentual.
     long dutyCycle_PWM_A    = 5;   //  PWM referente ao controle do duty cycle para blink led.
-    long dutyCycle_PWM_B    = 10;  // PWM referente ao controle da tensão.
+    //long dutyCycle_PWM_B    = 10;  // PWM referente ao controle da tensão.
+    long dutyCycle_PWM_B    = 1;  // PWM referente ao controle da tensão.
 
-    // Definição do periodo dos PWMs, valor em nano segundos.
-    long periodo_PWM_A      = 100000000;  // A: referente ao blink do led (pino 32 da Jetson). 
-    long periodo_PWM_B      = 1000000;    // B: referente a tensão do led (pino 33 da Jetson).     
-     
+    // Definição do periodo dos PWMs, que define a frquencia dos pulsos PWM.
+    // ATENÇÂO!!!! valor definido em nano segundos.
+    long periodo_PWM_A      = 10000000;  // A: referente ao blink do led (pino 32 da Jetson). 
+    //long periodo_PWM_B      = 1000000;    // B: referente a tensão do led (pino 33 da Jetson).     
+    long periodo_PWM_B      = 100000000;    // B: referente a tensão do led (pino 33 da Jetson). 
+
     // Define se está usando o led de potencia LT2PR da Opto Engineering
-    bool useLed_LT2PR       = true;
+    bool useLed_LT2PR       = false;
 
     // Declaração variaveis booleans do tipo atomic:
     bool useCamera_Conv     = false;
@@ -93,7 +96,7 @@ struct configFrameGenerator{
     cv::Mat canvas_menu;
     std::atomic<bool> showViewerEvents{true};
     std::string window_name= "Camera de Eventos - SilkyEvCam Gen3.1 VGA";
-    int largura_canvas= 300;
+    int largura_canvas= 400;
     int janelaTemporalFrame= 50000; // Define o número de eventos que serão usados para gerar cada frame, ou seja, a quantidade de eventos que serão processados para criar um frame da câmera de eventos. Este parâmetro é crucial para equilibrar a fluidez da visualização e a quantidade de detalhes capturados em cada frame, especialmente em cenários com alta atividade de eventos.
     int freqCallback_frameGenerator= 30; // Define a frequência, em Hz, com que a callback do frame generator será chamada para atualizar os frames exibidos no dashboard. Este parâmetro é importante para garantir uma visualização fluida e responsiva dos frames gerados a partir dos eventos capturados pela câmera de eventos.
 };

@@ -10,15 +10,15 @@
   "bias": [
    {
     "name": "bias_diff",
-    "value": 299
+    "value": 300
    },
    {
     "name": "bias_diff_off",
-    "value": 100
+    "value": 200
    },
    {
     "name": "bias_diff_on",
-    "value": 380
+    "value": 400
    },
    {
     "name": "bias_fo",

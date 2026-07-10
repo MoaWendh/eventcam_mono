@@ -55,7 +55,7 @@ void pulseTrigger(int numPulse, gpiod_line *line, int pin, int64_t duracaoPulso)
 
 
 
-// 
+// Salva eventos de dados em arquico .raw a aprtir do trigger de HW:
 void saveData_Mono_TriggerHW(EventCamera &cam, gpiod_line *line, const PARAMETROS_GERAIS &params) {
     try {
         // Obter data para o nome da pasta e do arquivo:
@@ -79,7 +79,8 @@ void saveData_Mono_TriggerHW(EventCamera &cam, gpiod_line *line, const PARAMETRO
         ss_time << std::put_time(info, "%H%M%S");
         std::string time= ss_time.str();
         std::string filename= "evecam_sn" + serialNumber + "_" + time + ".raw";
-        std::string full_path= nome_pasta + filename;
+        std::string full_path= nome_pasta + '/' + filename;
+        std::cout<<"salvando em: "<< full_path<< std::endl; 
 
         // Inicia Gravação doarquivo de dados:
         if (cam.startRecording(full_path)){
@@ -117,18 +118,23 @@ void saveData_Mono_TriggerHW(EventCamera &cam, gpiod_line *line, const PARAMETRO
 
 
 
+// Este método apenas seta o estado do LED apenas se PWM_A E PWM_B estejam ativos:
 bool ativaLedLight(LightController& led, PWM& pwm_A, PWM& pwm_B){
+    // Verifica se o PWM_A esta ativo:
     if (!pwm_A.getStatus()){
+        // Tenta ativar o PWM_A:
         if (!pwm_A.enable())           {
-            std::cout<<" [Error]: não foi possível ativar o PWM blink led"<< std::endl;
+            std::cout<<" [Atenção] NÂO foi possível ativa PWM_A -> Controla blink led."<< std::endl;
             led.setRunning(false);
             return false;
         }    
     }
 
+    // Verifica se o PWM_B esta ativo:
     if (!pwm_B.getStatus()){
+        // Tenta ativar o PWM_B:
         if (!pwm_B.enable()){
-            std::cout<<" [Error]: não foi possível ativar o PWM que controla a tensão do led." << std::endl;
+            std::cout<<" [Atenção] NÂO foi possível ativa PWM_B -> Controla da tensão do led" << std::endl;
             led.setRunning(false);
             return false;
         }    
@@ -162,8 +168,9 @@ void desativaLedLight(LightController& led, PWM& pwm_A, PWM& pwm_B){
 // Incrementa o valor do PWM dado em percentual, o parâmetro "use_led_potencia" é usado para limitar o duty-cycle em 10% 
 // caso esteja sendo usado o LED de potencia LT2PR, para evitar danos ao led:
 void incrementaPWM(PWM& pwm, const std::string funcao_PWM, bool use_led_potencia){
+    int passo= 1;
+
     if (use_led_potencia){
-        int passo= 1;
         long dutyCycle= pwm.getDutyCycle();
         // Limita o duty-cycle em 10% caso esteja sendo usado o LED de potencia LT2PR:
         if (dutyCycle<=(10-passo)){
@@ -173,16 +180,18 @@ void incrementaPWM(PWM& pwm, const std::string funcao_PWM, bool use_led_potencia
         else
             std::cout<< "[Led LT2PR] Duty-cycle atingiu o valor máximo de 10." <<std::endl;
     }    
-    else{
-        int passo= 1;
+    else{  
+        //long dutyCycle= 10;
+        //pwm.setDutyCycle(dutyCycle);
+        //std::cout << " [Atenção!] Laser da Osela configurado para PWM único de 50%.\n";
         long dutyCycle= pwm.getDutyCycle();
 
-        if (dutyCycle <= (100-passo)){
+        if (dutyCycle<= 100){
             dutyCycle += passo;
             pwm.setDutyCycle(dutyCycle);
         }               
         else
-            std::cout<< "Duty-Cycle= 100%)"; 
+            std::cout<< "Duty-Cycle= 100%)";
     }
 
 }
@@ -288,8 +297,8 @@ void MenuFrame(const cv::Mat& input, cv::Mat& output) {
         "4 - Start/Stop Blink LED",
         "5 - Captura Convencional",
         "-----------------------",
-        "+ / - : Potencia LED",
-        "> / < : Duracao Pulso",
+        "+ / - : Duty Cycle Tensão",
+        "> / < : Duty Cycle Blink Light",
         "L : Limpa Tela",
         "Q : Sair"
     };
@@ -400,9 +409,10 @@ void configuraFrameGenerator(configFrameGenerator &configFG, EventCamera &event_
                                       "4 - Blink LED", 
                                       "5 - Cam. Convencional", 
                                       "-----------------------", 
-                                      "+ / - : Potencia LED", 
-                                      "> / < : Duracao Pulso", 
-                                      "Esc ou Q - Sair"};
+                                      "+ / - : Duty Cycle Tensao",
+                                      "> / < : Duty Cycle Blink Light",
+                                      " ",
+                                      "Esc - Sair"};
     
     // Configura a cor de fundo do canvas do menu:
     configFG.canvas_menu.setTo(cv::Scalar(220, 220, 220));
@@ -472,11 +482,11 @@ int main(int argc, char *argv[]) {
     // independente, sem sobrecarga da CPU.
 
     // Define se está usando o led de potencia LT2PR da Opto Engineering
-    bool useLed_LT2PR= true;
+    //bool useLed_LT2PR= true;
 
     // Instanciando os objetos PWM com a classe PWM:
-    PWM pwm_BlinkLed(parametros_gerais.periodo_PWM_A, parametros_gerais.dutyCycle_PWM_A, parametros_gerais.channelToExport_A, "Canal A");
-    PWM pwm_PowerLed(parametros_gerais.periodo_PWM_B, parametros_gerais.dutyCycle_PWM_B, parametros_gerais.channelToExport_B, "Canal B");
+    PWM pwm_BlinkLight(parametros_gerais.periodo_PWM_A, parametros_gerais.dutyCycle_PWM_A, parametros_gerais.channelToExport_A, "Canal A");
+    PWM pwm_PowerLight(parametros_gerais.periodo_PWM_B, parametros_gerais.dutyCycle_PWM_B, parametros_gerais.channelToExport_B, "Canal B");
 
 
 
@@ -573,7 +583,8 @@ int main(int argc, char *argv[]) {
     event_cam.callStart();
 
     
-    // Instacia objeto ledLight para controlar o estado do Led ou lase de luz estruturada:
+    // Instacia objeto "ledLight" do tipo "LighControler", definido em "controlIO.h". 
+    // Esta classe dfoi criada apenas para controlar o estado do Led, laser, luz estruturada:
     LightController ledLight;
     bool running = true;
         
@@ -581,9 +592,11 @@ int main(int argc, char *argv[]) {
     while(running) {
         // Aguarda o usuario efetuar a escolham, digitar um tecla, por 1 ms:
         int key = cv::waitKey(1);
+        //std::cout << "Código numérico da tecla: " << key << std::endl;
         
         // Se o visulaizador estiver habilitado, exibe o frame de eventos no dashboard:
         if (configFrameGen.showViewerEvents) {
+            // Insere um Mtex para evitar conflitos de acesso ao buffer de dados de eventos:
             std::unique_lock<std::mutex> lock(configFrameGen.mutex); 
                       
             // Testa se o frame de dados está pronto para se exibido, ou seja, se o frame gerado pelo frameGenerator da câmera de eventos foi 
@@ -591,10 +604,10 @@ int main(int argc, char *argv[]) {
             // Conforme configurado na função configuraFrameGenerator(), especificamente em: 
             // generator->start(configFG.freqCallback_frameGenerator, [&configFG](const Metavision::timestamp &ts, const cv::Mat &frame) {...}:
             if (!configFrameGen.frame.empty()) {
-                // CCopia os pixels convertendo explicitamente para o local do canvas_events, ROI de eventos:
+                // CCopia os dados de eventos convertendo explicitamente para o local de exibição de eventos, canvas_events, um ROI canvas:
                 configFrameGen.frame.copyTo(configFrameGen.canvas_events);
 
-                // Insere texto no frame da câmera
+                // Apenas insere um texto no frame, canvas, de eventos da câmera:
                 cv::putText(configFrameGen.canvas_events, "EventCam", cv::Point(15, 30), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 255), 1, cv::LINE_AA);
             }
         }
@@ -628,12 +641,12 @@ int main(int argc, char *argv[]) {
                             std::thread t([&]() { 
                                 for (int ctCiclo=0;  ctCiclo < parametros_gerais.numero_ciclos_trigger; ctCiclo++){                           
                                     // Primeira ativa a projeção da luz estruturada:
-                                    ativaLedLight(ledLight, pwm_BlinkLed, pwm_PowerLed);
+                                    ativaLedLight(ledLight, pwm_BlinkLight, pwm_PowerLight);
                                     // Chama a gravação do dados da câmera de eventos, que é feita em paralelo, ou seja, enquanto a câmera de eventos está gravando os 
                                     // dados no arquivo .raw, o programa continua executando as próximas linhas de código, sem esperar a finalização da gravação.  
                                     saveData_Mono_TriggerHW(event_cam, gpios_actives.triggerEventCam, parametros_gerais);
                                     // Por ultimo, desativa o projeção de luz estruturada:
-                                    desativaLedLight(ledLight, pwm_BlinkLed, pwm_PowerLed);
+                                    desativaLedLight(ledLight, pwm_BlinkLight, pwm_PowerLight);
                                 }
                             });
 
@@ -645,9 +658,9 @@ int main(int argc, char *argv[]) {
                 case '4':
                         {
                             if (!ledLight.getRunning())
-                                ativaLedLight(ledLight, pwm_BlinkLed, pwm_PowerLed);
+                                ativaLedLight(ledLight, pwm_BlinkLight, pwm_PowerLight);
                             else
-                                desativaLedLight(ledLight, pwm_BlinkLed, pwm_PowerLed);                                             
+                                desativaLedLight(ledLight, pwm_BlinkLight, pwm_PowerLight);                                             
                             break;                        
                         }  
                         
@@ -665,23 +678,34 @@ int main(int argc, char *argv[]) {
                         }        
                 
                 case '.':
-                case '>': // Incrementa o pwm que controla o tempo de atuação do Led, duração do blink do Led
-                        incrementaPWM(pwm_BlinkLed, "Blink Led", parametros_gerais.useLed_LT2PR);
-                        break;    
-
+                case '>': // Incrementa o pwm que controla o tempo de atuação do Led/laser, duração do blink:
+                        {
+                           if (parametros_gerais.useLed_LT2PR)
+                                incrementaPWM(pwm_BlinkLight, "Duty Cycle Blink", parametros_gerais.useLed_LT2PR);
+                           else
+                                std::cout << " [Atenção!] Use (+) para incrementar o Duty Cicle do laser.\n";   
+                          break;    
+                        }    
                 case ',':    
-                case '<': // Decrementa o pwm que controla o tempo de atuação do Led, duração do blink do Led
-                        decrementaPWM(pwm_BlinkLed, "Blink Led");
-                        break;                    
+                case '<': // Decrementa o pwm que controla o tempo de atuação do Led/laser, duração do blink:
+                        {
+                            if (parametros_gerais.useLed_LT2PR)
+                                decrementaPWM(pwm_BlinkLight, "Duty Cycle Blink");
+                            else
+                                std::cout << " [Atenção!] Use (-) para decrementar o Duty Cicle do laser.\n";                        
+                            break;
+                        }                    
 
+                case 171: // tecla + do bloco numerico        
                 case '+':
-                case '=': // Incrementa o pwm que controla a tensão analogica do Led (0 a 10V) ou laser (o a 5V):
-                        incrementaPWM(pwm_PowerLed, "Tensão do Led", false);                                 
+                case '=': // Incrementa o pwm que controla a tensão analogica do Led/laser (0 a 10V) ou laser (o a 5V):
+                        incrementaPWM(pwm_PowerLight, "Duty Cycle da tensão", false);                                 
                         break;
 
+                case 173: // codigo - do bloco numerico        
                 case '-':
-                case '_': // Decremento o pwm que controla a tensão analogica do Led (0 a 10V) ou laser (o a 5V):
-                        decrementaPWM(pwm_PowerLed, "Tensão do Led");
+                case '_': // Decremento o pwm que controla a tensão analogica do Led/laser (0 a 10V) ou laser (o a 5V):
+                        decrementaPWM(pwm_PowerLight, "Duty Cycle da tensão");
                         break;                      
 
                 case 'l':
@@ -705,9 +729,9 @@ int main(int argc, char *argv[]) {
         }
     }
 
+
     // Fecha a câmera:  
     event_cam.stop();
-
 
     // Para o gerador de frame:
     if (event_cam.getGenerator()) {
@@ -718,7 +742,8 @@ int main(int argc, char *argv[]) {
     cv::destroyAllWindows();
 
     // Desabilita o pwm
-    pwm_BlinkLed.disable();
+    pwm_BlinkLight.disable();
+    pwm_PowerLight.disable();
 
     return 0;
 }

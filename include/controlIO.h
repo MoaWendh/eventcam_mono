@@ -106,7 +106,7 @@ public:
 class LightController {
 private:
     // Preferencialmente usar uma variável atômica em vez de primitiva, pois variáveis 
-    // atomicas são mais adequadas para utilização com trheads, pois garantem sincornismo. 
+    // atomicas são mais adequadas para utilização com trheads, garantem sincornismo. 
     std::atomic<bool> is_active;
 
 public:
@@ -126,6 +126,7 @@ public:
         return is_active.load(); // 
     };
 };
+
 
 
 // Classe para ocntrole do PWM da Jetson usando os recursos do próprio Kernel do Linux usando a 
